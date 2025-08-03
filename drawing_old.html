@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Clean Drawing Canvas</title>
+<style>
+    body { margin: 0; overflow: hidden; }
+    canvas { touch-action: none; background: #ffffff; display: block; }
+    .toolbar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        background: rgba(255,255,255,0.8);
+        padding: 10px;
+        border-radius: 10px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .color-btn {
+        width: 24px; height: 24px; border-radius: 50%;
+        border: 2px solid #000; cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+    <input type="range" id="lineWidth" min="1" max="10" value="2">
+    <div class="color-btn" style="background:black" data-color="black"></div>
+    <div class="color-btn" style="background:red" data-color="red"></div>
+    <div class="color-btn" style="background:blue" data-color="blue"></div>
+    <div class="color-btn" style="background:green" data-color="green"></div>
+    <div class="color-btn" style="background:yellow" data-color="yellow"></div>
+    <div class="color-btn" style="background:orange" data-color="orange"></div>
+</div>
+
+<canvas id="drawCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let hasMoved = false;
+    let lineWidth = 2;
+    let strokeColor = 'black';
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getPos(e) {
+        if (e.touches) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        else return { x: e.clientX, y: e.clientY };
+    }
+
+    function startDrawing(e) {
+        e.preventDefault();
+        drawing = true;
+        hasMoved = false;
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+
+        // Detect tap for dot (if no move happens after 150ms)
+        setTimeout(() => {
+            if (!hasMoved && drawing) {
+                ctx.fillStyle = strokeColor;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, lineWidth / 2, 0, Math.PI * 2);
+                ctx.fill();
+                drawing = false;  // Prevents unwanted stroke on tap
+            }
+        }, 150);
+    }
+
+    function draw(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        hasMoved = true;
+        ctx.lineTo(pos.x, pos.y);
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+    }
+
+    function stopDrawing() {
+        if (hasMoved) ctx.closePath();
+        drawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+
+    canvas.addEventListener('touchstart', startDrawing);
+    canvas.addEventListener('touchmove', draw);
+    canvas.addEventListener('touchend', stopDrawing);
+
+    // Line width control
+    document.getElementById('lineWidth').addEventListener('input', function() {
+        lineWidth = parseInt(this.value);
+    });
+
+    // Color buttons
+    document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            strokeColor = btn.getAttribute('data-color');
+        });
+    });
+</script>
+
+</body>
+</html>
